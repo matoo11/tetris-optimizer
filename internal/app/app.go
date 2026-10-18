@@ -1,43 +1,45 @@
 package app
 
 import (
+	"flag"
 	"fmt"
+	"io"
 	"os"
 
 	"tetris/internal/parser"
 	"tetris/internal/solver"
 )
 
-// Main wires CLI -> parse -> solve -> print.
-// It prints "ERROR" (and exits 0) on any invalid input per spec.
 func Main(args []string) {
-	if len(args) != 2 {
-		fmt.Println("ERROR")
+	Run(args, os.Stdout)
+}
+
+// Run handles "tsquare [-max N] file.txt" and prints the square, or ERROR.
+func Run(args []string, out io.Writer) {
+	flags := flag.NewFlagSet("tsquare", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	maxSize := flags.Int("max", 0, "biggest square side to try (0 means no limit)")
+
+	if len(args) == 0 || flags.Parse(args[1:]) != nil || flags.NArg() != 1 || *maxSize < 0 {
+		fmt.Fprintln(out, "ERROR")
 		return
 	}
-	path := args[1]
-	pieces, err := parser.ParseFile(path)
-	if err != nil || len(pieces) == 0 {
-		fmt.Println("ERROR")
+
+	pieces, err := parser.ParseFile(flags.Arg(0))
+	if err != nil {
+		fmt.Fprintln(out, "ERROR")
 		return
 	}
-	// Assign labels A, B, C, ...
 	for i := range pieces {
 		pieces[i].Label = rune('A' + i)
-		// guard overflow beyond 'Z'
-		if pieces[i].Label > 'Z' {
-			// still valid, continue with ASCII beyond 'Z'
-		}
 	}
-	grid, err := solver.Solve(pieces)
+
+	grid, err := solver.Solve(pieces, *maxSize)
 	if err != nil {
-		// If no arrangement found up to search bound, spec says leave spaces if not a perfect square.
-		// Our solver already allows holes; if still no solution, print ERROR.
-		fmt.Println("ERROR")
+		fmt.Fprintln(out, "ERROR")
 		return
 	}
-	for r := 0; r < len(grid); r++ {
-		fmt.Println(string(grid[r]))
+	for _, row := range grid {
+		fmt.Fprintln(out, string(row))
 	}
-	_ = os.Stdout.Sync()
 }

@@ -14,7 +14,7 @@ var (
 	ErrTetromino = errors.New("bad tetromino format")
 )
 
-// ParseFile reads the file at path and returns one piece for each tetromino.
+// ParseFile reads tetrominoes from the file at path.
 func ParseFile(path string) ([]model.Piece, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -23,11 +23,8 @@ func ParseFile(path string) ([]model.Piece, error) {
 	return Parse(string(data))
 }
 
-// Parse reads tetrominoes from text.
-// Each tetromino is 4 lines of 4 characters ('#' or '.'),
-// and tetrominoes are separated by exactly one empty line.
+// Parse reads tetrominoes separated by one empty line.
 func Parse(text string) ([]model.Piece, error) {
-	// The file may end with one newline, but nothing more.
 	text = strings.TrimSuffix(text, "\n")
 	if text == "" {
 		return nil, ErrFormat
@@ -50,8 +47,6 @@ func Parse(text string) ([]model.Piece, error) {
 	return pieces, nil
 }
 
-// splitBlocks cuts the lines into groups of 4.
-// Every group except the last one must be followed by one empty line.
 func splitBlocks(lines []string) ([][]string, error) {
 	var blocks [][]string
 	i := 0
@@ -76,8 +71,6 @@ func splitBlocks(lines []string) ([][]string, error) {
 	return blocks, nil
 }
 
-// parseTetromino checks one 4x4 block and returns the positions of its '#'.
-// It needs exactly four '#' that touch each other by their sides.
 func parseTetromino(lines []string) ([]model.Point, error) {
 	cells := make([]model.Point, 0, 4)
 	for row, line := range lines {
@@ -103,8 +96,7 @@ func parseTetromino(lines []string) ([]model.Point, error) {
 	return model.Normalize(cells), nil
 }
 
-// isConnected counts how many sides the cells share.
-// Four cells that form one piece always share at least 3 sides.
+// Four connected cells always share at least 3 sides.
 func isConnected(cells []model.Point) bool {
 	touching := 0
 	for i := 0; i < len(cells); i++ {

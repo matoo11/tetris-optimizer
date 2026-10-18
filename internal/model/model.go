@@ -2,16 +2,16 @@ package model
 
 import "sort"
 
-// Point is a board coordinate (row, col).
+// Point is a row and column.
 type Point struct{ R, C int }
 
-// Piece holds 4 relative points and a display label.
+// Piece is the cells of one tetromino and its letter.
 type Piece struct {
 	Cells []Point
 	Label rune
 }
 
-// Normalize shifts cells to top-left origin and sorts them.
+// Normalize moves the cells to the top left and sorts them.
 func Normalize(cells []Point) []Point {
 	minR, minC := 1<<30, 1<<30
 	for _, p := range cells {

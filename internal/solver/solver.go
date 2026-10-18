@@ -6,12 +6,15 @@ import (
 	"tetris/internal/model"
 )
 
-var ErrNoPieces = errors.New("no pieces")
+var (
+	ErrNoPieces = errors.New("no pieces")
+	ErrTooBig   = errors.New("pieces do not fit in the biggest allowed square")
+)
 
 type board struct {
 	size  int
 	cells [][]rune
-	seen  [][]int // seen[row][col] == round means the cell was already counted
+	seen  [][]int
 	round int
 }
 
@@ -46,21 +49,17 @@ func (b *board) fill(piece model.Piece, row, col int, letter rune) {
 	}
 }
 
-// Solve finds the smallest square that holds all the pieces.
-// Pieces keep their shape (no turning or flipping) and are placed
-// in the order given, each one as high and as far left as possible.
-func Solve(pieces []model.Piece) ([][]rune, error) {
+// Solve finds the smallest square for the pieces. A maxSize of 0 means no limit.
+func Solve(pieces []model.Piece, maxSize int) ([][]rune, error) {
 	if len(pieces) == 0 {
 		return nil, ErrNoPieces
 	}
-	// The square needs at least 4 cells per piece.
 	size := 2
 	for size*size < 4*len(pieces) {
 		size++
 	}
 	twins := findTwins(pieces)
-	// A big enough square always works, so this loop ends.
-	for {
+	for maxSize == 0 || size <= maxSize {
 		s := &search{
 			board:  newBoard(size),
 			pieces: pieces,
@@ -73,19 +72,17 @@ func Solve(pieces []model.Piece) ([][]rune, error) {
 		}
 		size++
 	}
+	return nil, ErrTooBig
 }
 
-// search holds what placeAll needs while it tries one square size.
 type search struct {
 	board  *board
 	pieces []model.Piece
-	twins  []int // twins[i] is the last earlier piece with the same shape, or -1
-	spots  []int // spots[i] is where piece i is placed, as row*size + col
-	spare  int   // how many cells can stay empty in this square
+	twins  []int
+	spots  []int
+	spare  int
 }
 
-// placeAll tries to put pieces[index:] on the board.
-// If a piece does not fit anywhere, it goes back and moves the one before it.
 func (s *search) placeAll(index int) bool {
 	if index == len(s.pieces) {
 		return true
@@ -93,8 +90,7 @@ func (s *search) placeAll(index int) bool {
 	b := s.board
 	piece := s.pieces[index]
 
-	// Two pieces with the same shape can swap places and give the same picture,
-	// so a twin only needs to try spots after the earlier one.
+	// Swapping two same-shaped pieces gives the same picture, so skip those tries.
 	first := 0
 	if twin := s.twins[index]; twin >= 0 {
 		first = s.spots[twin] + 1
@@ -115,7 +111,6 @@ func (s *search) placeAll(index int) bool {
 	return false
 }
 
-// findTwins tells, for each piece, which earlier piece has the same shape.
 func findTwins(pieces []model.Piece) []int {
 	twins := make([]int, len(pieces))
 	for i := range pieces {
@@ -130,8 +125,6 @@ func findTwins(pieces []model.Piece) []int {
 	return twins
 }
 
-// sameShape works because the parser moves every piece to the top left
-// and sorts its cells.
 func sameShape(a, b model.Piece) bool {
 	if len(a.Cells) != len(b.Cells) {
 		return false
@@ -144,11 +137,8 @@ func sameShape(a, b model.Piece) bool {
 	return true
 }
 
-// wastedCells counts empty cells that no piece can ever use.
-// Each piece fills 4 cells inside one empty area, so an area of
-// 6 cells can hold one piece at most and 2 cells are lost.
+// An empty area of k cells always leaves k%4 of them unused.
 func (b *board) wastedCells() int {
-	// A new round number marks every cell as not seen, without clearing the grid.
 	b.round++
 	wasted := 0
 	for row := 0; row < b.size; row++ {
@@ -161,7 +151,6 @@ func (b *board) wastedCells() int {
 	return wasted
 }
 
-// areaSize counts the empty cells connected to (row, col).
 func (b *board) areaSize(row, col int) int {
 	count := 0
 	todo := []model.Point{{R: row, C: col}}

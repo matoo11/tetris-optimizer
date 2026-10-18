@@ -3,7 +3,7 @@
 - [x] Parser: tighten validation (e.g., forbid trailing spaces, ensure 4x4 strictly)
 - [x] Solver: heuristic ordering — not doing: sorting changes which arrangement is found, so output would no longer match the spec examples
 - [x] Solver: add simple pruning (wasted space check + same-shape pieces only try later spots)
-- [ ] CLI: add `-max` flag to cap search side for very large inputs
+- [x] CLI: add `-max` flag to cap search side (note: the spec asks for only one argument; without the flag nothing changes)
 - [x] Tests: rotations/mirrors — not needed: pieces must not be turned or flipped
 - [ ] Tests: golden tests for known tricky packs and error cases
 - [ ] Perf: implement DLX (Algorithm X) for exact cover (optional enhancement)
