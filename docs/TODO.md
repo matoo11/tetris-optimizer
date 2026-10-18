@@ -6,5 +6,5 @@
 - [x] CLI: add `-max` flag to cap search side (note: the spec asks for only one argument; without the flag nothing changes)
 - [x] Tests: rotations/mirrors — not needed: pieces must not be turned or flipped
 - [x] Tests: golden tests for known tricky packs and error cases (testdata/golden, update with `go test ./internal/app -update`)
-- [ ] Perf: implement DLX (Algorithm X) for exact cover (optional enhancement)
-- [ ] Docs: write README with problem statement and examples
+- [x] Perf: DLX — not doing: it picks pieces out of file order, so output would no longer match the spec (a "remaining shapes still fit" check was tried too and gave no speedup)
+- [x] Docs: write README with problem statement and examples
