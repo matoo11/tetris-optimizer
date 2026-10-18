@@ -2,135 +2,87 @@ package solver
 
 import (
 	"errors"
-	"math"
 
 	"tetris/internal/model"
 )
 
-var ErrNoSolution = errors.New("no solution")
+var ErrNoPieces = errors.New("no pieces")
 
 type board struct {
-	N     int
+	size  int
 	cells [][]rune
 }
 
-func newBoard(n int) *board {
-	b := &board{N: n, cells: make([][]rune, n)}
-	for i := 0; i < n; i++ {
-		row := make([]rune, n)
-		for j := 0; j < n; j++ {
-			row[j] = '.'
+func newBoard(size int) *board {
+	b := &board{size: size, cells: make([][]rune, size)}
+	for row := 0; row < size; row++ {
+		b.cells[row] = make([]rune, size)
+		for col := 0; col < size; col++ {
+			b.cells[row][col] = '.'
 		}
-		b.cells[i] = row
 	}
 	return b
 }
 
-func (b *board) canPlace(shape []model.Point, r, c int) bool {
-	for _, p := range shape {
-		rr, cc := r+p.R, c+p.C
-		if rr < 0 || cc < 0 || rr >= b.N || cc >= b.N {
+func (b *board) canPlace(piece model.Piece, row, col int) bool {
+	for _, cell := range piece.Cells {
+		r, c := row+cell.R, col+cell.C
+		if r >= b.size || c >= b.size {
 			return false
 		}
-		if b.cells[rr][cc] != '.' {
+		if b.cells[r][c] != '.' {
 			return false
 		}
 	}
 	return true
 }
 
-func (b *board) place(shape []model.Point, r, c int, ch rune) {
-	for _, p := range shape {
-		b.cells[r+p.R][c+p.C] = ch
+func (b *board) fill(piece model.Piece, row, col int, letter rune) {
+	for _, cell := range piece.Cells {
+		b.cells[row+cell.R][col+cell.C] = letter
 	}
 }
 
-func (b *board) unplace(shape []model.Point, r, c int) {
-	for _, p := range shape {
-		b.cells[r+p.R][c+p.C] = '.'
-	}
-}
-
-// Solve tries increasing board sizes until all pieces fit.
-// Pieces are labeled in the order provided (A, B, C, ...).
-// If an exact tiling is impossible, holes are allowed; we still minimize side.
+// Solve finds the smallest square that holds all the pieces.
+// Pieces keep their shape (no turning or flipping) and are placed
+// in the order given, each one as high and as far left as possible.
 func Solve(pieces []model.Piece) ([][]rune, error) {
 	if len(pieces) == 0 {
-		return nil, errors.New("no pieces")
+		return nil, ErrNoPieces
 	}
-	area := 4 * len(pieces)
-	n := int(math.Ceil(math.Sqrt(float64(area))))
-	maxN := int(math.Max(float64(n), math.Sqrt(float64(area))+10)) + 20
-	// Precompute orientations for each piece.
-	orientations := make([][][]model.Point, len(pieces))
-	for i := range pieces {
-		orientations[i] = uniqueOrientations(pieces[i].Cells)
+	// The square needs at least 4 cells per piece.
+	size := 2
+	for size*size < 4*len(pieces) {
+		size++
 	}
-
-	for side := n; side <= maxN; side++ {
-		b := newBoard(side)
-		if backtrack(0, pieces, orientations, b) {
+	// A big enough square always works, so this loop ends.
+	for {
+		b := newBoard(size)
+		if placeAll(b, pieces, 0) {
 			return b.cells, nil
 		}
+		size++
 	}
-	return nil, ErrNoSolution
 }
 
-func backtrack(i int, pieces []model.Piece, orients [][][]model.Point, b *board) bool {
-	if i == len(pieces) {
+// placeAll tries to put pieces[index:] on the board.
+// If a piece does not fit anywhere, it goes back and moves the one before it.
+func placeAll(b *board, pieces []model.Piece, index int) bool {
+	if index == len(pieces) {
 		return true
 	}
-	ch := pieces[i].Label
-	for _, shape := range orients[i] {
-		// naive scan; could be improved with ordering/heuristics
-		for r := 0; r < b.N; r++ {
-			for c := 0; c < b.N; c++ {
-				if b.canPlace(shape, r, c) {
-					b.place(shape, r, c, ch)
-					if backtrack(i+1, pieces, orients, b) {
-						return true
-					}
-					b.unplace(shape, r, c)
-				}
+	piece := pieces[index]
+	for row := 0; row < b.size; row++ {
+		for col := 0; col < b.size; col++ {
+			if !b.canPlace(piece, row, col) {
+				continue
 			}
+			b.fill(piece, row, col, piece.Label)
+			if placeAll(b, pieces, index+1) {
+				return true
+			}
+			b.fill(piece, row, col, '.')
 		}
 	}
 	return false
-}
-
-func uniqueOrientations(cells []model.Point) [][]model.Point {
-	rots := func(ps []model.Point) [][]model.Point {
-		res := make([][]model.Point, 4)
-		cur := ps
-		for k := 0; k < 4; k++ {
-			res[k] = model.Normalize(cur)
-			// rotate 90°: (r,c) -> (c, -r)
-			next := make([]model.Point, len(cur))
-			for i, p := range cur {
-				next[i] = model.Point{R: p.C, C: -p.R}
-			}
-			cur = next
-		}
-		return res
-	}
-	flip := func(ps []model.Point) []model.Point {
-		out := make([]model.Point, len(ps))
-		for i, p := range ps {
-			out[i] = model.Point{R: p.R, C: -p.C}
-		}
-		return out
-	}
-
-	seen := map[string]bool{}
-	var uniq [][]model.Point
-	for _, base := range [][]model.Point{cells, flip(cells)} {
-		for _, o := range rots(base) {
-			key := model.Key(o)
-			if !seen[key] {
-				seen[key] = true
-				uniq = append(uniq, o)
-			}
-		}
-	}
-	return uniq
 }
