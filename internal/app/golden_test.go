@@ -38,7 +38,7 @@ func TestGolden(t *testing.T) {
 				t.Fatalf("wrong output\ngot:\n%s\nwant:\n%s", got, want)
 			}
 
-			isBad := strings.HasPrefix(name, "bad_")
+			isBad := strings.HasPrefix(name, "bad")
 			if isBad && got != "ERROR\n" {
 				t.Fatalf("bad file should print ERROR, got:\n%s", got)
 			}

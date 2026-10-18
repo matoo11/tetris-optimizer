@@ -31,7 +31,7 @@ if the pieces did not fit by then. Without it, there is no limit.
 - Each piece has exactly 4 `#`, and they must touch each other by their sides
   (touching only at a corner does not count).
 - Pieces are separated by exactly one empty line.
-- The file may end with one newline, but no empty line after the last piece.
+- The file may end with one empty line after the last piece, but not more.
 - No spaces anywhere, and no Windows line endings (`\r\n`).
 
 A piece can be drawn anywhere inside its 4×4 block.
@@ -114,10 +114,10 @@ go test ./...
 
 - [internal/parser](internal/parser) and [internal/solver](internal/solver)
   have unit tests.
-- [testdata/golden](testdata/golden) has end-to-end cases: each `NAME.txt` is an
-  input and `NAME.golden` is its exact expected output. Files starting with
-  `bad_` must print `ERROR`. For the others, the test also checks that every
-  letter has the right shape.
+- [testdata/golden](testdata/golden) has the example files from the subject:
+  each `NAME.txt` is an input and `NAME.golden` is its exact expected output.
+  Files starting with `bad` must print `ERROR`. For the others, the test also
+  checks that every letter has the right shape.
 
 After changing the output on purpose, rewrite the golden files and check the diff:
 

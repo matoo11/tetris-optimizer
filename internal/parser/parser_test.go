@@ -13,6 +13,7 @@ func TestParseGoodInput(t *testing.T) {
 	}{
 		{"one piece", "#...\n#...\n#...\n#...\n", 1},
 		{"one piece without last newline", "#...\n#...\n#...\n#...", 1},
+		{"one empty line at the end", "#...\n#...\n#...\n#...\n\n", 1},
 		{"two pieces", "#...\n#...\n#...\n#...\n\n....\n....\n..##\n..##\n", 2},
 		{"square", "....\n.##.\n.##.\n....\n", 1},
 		{"s shape", "....\n..##\n.##.\n....\n", 1},
@@ -38,7 +39,7 @@ func TestParseBadFormat(t *testing.T) {
 		{"empty file", ""},
 		{"only a newline", "\n"},
 		{"empty line at the start", "\n#...\n#...\n#...\n#...\n"},
-		{"empty line at the end", "#...\n#...\n#...\n#...\n\n"},
+		{"two empty lines at the end", "#...\n#...\n#...\n#...\n\n\n"},
 		{"two empty lines between pieces", "#...\n#...\n#...\n#...\n\n\n####\n....\n....\n....\n"},
 		{"no empty line between pieces", "#...\n#...\n#...\n#...\n####\n....\n....\n....\n"},
 		{"spaces on the empty line", "#...\n#...\n#...\n#...\n  \n####\n....\n....\n....\n"},

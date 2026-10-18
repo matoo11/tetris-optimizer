@@ -25,6 +25,8 @@ func ParseFile(path string) ([]model.Piece, error) {
 
 // Parse reads tetrominoes separated by one empty line.
 func Parse(text string) ([]model.Piece, error) {
+	// The example files of the subject end with one empty line, so allow it.
+	text = strings.TrimSuffix(text, "\n")
 	text = strings.TrimSuffix(text, "\n")
 	if text == "" {
 		return nil, ErrFormat
