@@ -81,3 +81,37 @@ func TestSolveNoPieces(t *testing.T) {
 		t.Fatalf("expected ErrNoPieces, got %v", err)
 	}
 }
+
+func TestWastedCells(t *testing.T) {
+	b := newBoard(4)
+	// Fill the first column and the top row except one corner cell.
+	//   .AAA
+	//   A...
+	//   A...
+	//   A...
+	for i := 1; i < 4; i++ {
+		b.cells[0][i] = 'A'
+		b.cells[i][0] = 'A'
+	}
+	// The corner cell is alone (1 lost), the 3x3 area has 9 cells (1 lost).
+	if got := b.wastedCells(); got != 2 {
+		t.Fatalf("expected 2 wasted cells, got %d", got)
+	}
+}
+
+func TestFindTwins(t *testing.T) {
+	text := "##..\n##..\n....\n....\n\n" +
+		"####\n....\n....\n....\n\n" +
+		"....\n.##.\n.##.\n....\n"
+	pieces, err := parser.Parse(text)
+	if err != nil {
+		t.Fatalf("parse failed: %v", err)
+	}
+	got := findTwins(pieces)
+	want := []int{-1, -1, 0}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("expected %v, got %v", want, got)
+		}
+	}
+}
