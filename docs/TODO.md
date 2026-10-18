@@ -5,6 +5,6 @@
 - [x] Solver: add simple pruning (wasted space check + same-shape pieces only try later spots)
 - [x] CLI: add `-max` flag to cap search side (note: the spec asks for only one argument; without the flag nothing changes)
 - [x] Tests: rotations/mirrors — not needed: pieces must not be turned or flipped
-- [ ] Tests: golden tests for known tricky packs and error cases
+- [x] Tests: golden tests for known tricky packs and error cases (testdata/golden, update with `go test ./internal/app -update`)
 - [ ] Perf: implement DLX (Algorithm X) for exact cover (optional enhancement)
 - [ ] Docs: write README with problem statement and examples
